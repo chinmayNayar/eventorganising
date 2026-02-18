@@ -24,6 +24,7 @@ class ServiceListingModel extends ServiceListingEntity {
     super.assignedManager,
     super.assignedNodalOfficerId,
     super.assignedNodalOfficer,
+    super.listingType,
   });
 
   factory ServiceListingModel.fromJson(Map<String, dynamic> json) {
@@ -60,6 +61,7 @@ class ServiceListingModel extends ServiceListingEntity {
       assignedNodalOfficer: json['assignedNodalOfficer'] != null
           ? UserModel.fromJson(json['assignedNodalOfficer'] as Map<String, dynamic>)
           : null,
+      listingType: json['listingType']?.toString(),
     );
   }
 

@@ -6,13 +6,16 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../../controllers/admin_controller.dart';
 import '../../controllers/auth_controller.dart';
-import '../../controllers/service_controller.dart' hide ServiceStatus;
+import '../../controllers/service_controller.dart';
 import '../../providers/app_providers.dart';
 import '../../../domain/entities/role.dart';
 import '../../../domain/entities/service_listing.dart';
 import '../../../data/models/user_model.dart';
+import '../admin/admin_bookings_screen.dart';
+import '../admin/admin_disputes_screen.dart';
 import '../admin/admin_reports_screen.dart';
 import '../admin/admin_services_screen.dart';
+import '../admin/admin_vendors_screen.dart';
 import '../admin/admin_users_screen.dart';
 import '../admin/admin_add_manager_screen.dart';
 import '../admin/admin_nodal_officers_screen.dart';
@@ -26,8 +29,12 @@ import '../../widgets/provider_dashboard_cards.dart';
 import '../../widgets/provider_venue_card.dart';
 import '../../widgets/admin/stat_card.dart';
 import 'book_service_screen.dart';
+import 'my_bookings_screen.dart';
 import 'my_requests_screen.dart';
+import 'reviews_screen.dart';
 import 'submit_service_screen.dart';
+import 'support_tickets_screen.dart';
+import '../vendor/vendor_bookings_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -46,11 +53,12 @@ class DashboardScreen extends ConsumerWidget {
     final isAdmin = hasRole(RoleType.admin);
     final isManager = hasRole(RoleType.manager);
     final isProvider = hasRole(RoleType.provider);
+    final isVendor = hasRole(RoleType.vendor);
     final isNodalOfficer = hasRole(RoleType.nodalOfficer);
 
     final adminState = ref.watch(adminControllerProvider);
     final showAdminView = isAdmin;
-    final showProviderActions = isProvider && !showAdminView;
+    final showProviderActions = (isProvider || isVendor) && !showAdminView;
     
     // Refresh admin dashboard when state changes to ensure latest data
     if (showAdminView && adminState.status == AdminStatus.initial) {
@@ -339,7 +347,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
             ),
           );
-          if (isProvider) {
+          if (isProvider || isVendor) {
             cards.add(
               SizedBox(
                 width: 260,
@@ -363,8 +371,8 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               // Stats cards
               _ProviderDashboardHelpers.buildStatsCards(
-                  context, isProvider, serviceState, isManager),
-              if (isProvider) ...[
+                  context, isProvider || isVendor, serviceState, isManager),
+              if (isProvider || isVendor) ...[
                 const SizedBox(height: 32),
                 // Quick actions
                 _ProviderDashboardHelpers.buildQuickActionsSection(context),
@@ -778,9 +786,15 @@ class _ProviderDashboardHelpers {
               color: Colors.orange,
             ),
             ActionTile(
+              icon: Icons.book_online_outlined,
+              label: 'Manage Bookings',
+              onTap: () => context.push(VendorBookingsScreen.routePath),
+              color: Colors.teal,
+            ),
+            ActionTile(
               icon: Icons.help_outline,
               label: 'Help & Support',
-              onTap: () {},
+              onTap: () => context.push(SupportTicketsScreen.routePath),
               color: Colors.green,
             ),
           ],
@@ -894,9 +908,12 @@ class _AdminDashboardContentState extends ConsumerState<AdminDashboardContent> {
     {'title': 'Home', 'icon': Icons.home_outlined, 'route': 'home'},
     {'title': 'Users', 'icon': Icons.people_outlined, 'route': 'users'},
     {'title': 'Services', 'icon': Icons.store_outlined, 'route': 'services'},
+    {'title': 'Vendors', 'icon': Icons.store_outlined, 'route': 'vendors'},
+    {'title': 'Bookings', 'icon': Icons.book_online_outlined, 'route': 'bookings'},
     {'title': 'Managers', 'icon': Icons.badge_outlined, 'route': 'managers'},
     {'title': 'Nodal Officers', 'icon': Icons.verified_user_outlined, 'route': 'officers'},
     {'title': 'Reports', 'icon': Icons.analytics_outlined, 'route': 'reports'},
+    {'title': 'Disputes', 'icon': Icons.gavel_outlined, 'route': 'disputes'},
     {'title': 'Settings', 'icon': Icons.settings_outlined, 'route': 'settings'},
   ];
 
@@ -1223,7 +1240,7 @@ class _AdminDashboardContentState extends ConsumerState<AdminDashboardContent> {
                 dashboard?.totalBookings.toString() ?? '--',
                 Icons.book_online_outlined,
                 Colors.blue,
-                null,
+                () => context.push(AdminBookingsScreen.routePath),
               ),
             ),
           ],
@@ -1685,13 +1702,18 @@ class _AdminDashboardContentState extends ConsumerState<AdminDashboardContent> {
   void _handleNavigation(BuildContext context, String route) {
     switch (route) {
       case 'home':
-        // Already on home
         break;
       case 'users':
         context.push(AdminUsersScreen.routePath);
         break;
       case 'services':
         context.push(AdminServicesScreen.routePath);
+        break;
+      case 'vendors':
+        context.push(AdminVendorsScreen.routePath);
+        break;
+      case 'bookings':
+        context.push(AdminBookingsScreen.routePath);
         break;
       case 'managers':
         context.push(AdminAddManagerScreen.routePath);
@@ -1702,8 +1724,10 @@ class _AdminDashboardContentState extends ConsumerState<AdminDashboardContent> {
       case 'reports':
         context.push(AdminReportsScreen.routePath);
         break;
+      case 'disputes':
+        context.push(AdminDisputesScreen.routePath);
+        break;
       case 'settings':
-        // TODO: Navigate to settings
         break;
     }
   }

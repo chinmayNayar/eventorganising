@@ -10,9 +10,53 @@ datasource db {
 enum UserRole {
   USER
   PROVIDER
+  VENDOR
+  HOTEL
+  EXPERT_MENTOR
   MANAGER
   ADMIN
   NODAL_OFFICER
+  SUPPORT
+}
+
+enum ListingType {
+  EVENT_VENUE
+  HOTEL_RESORT
+  CONSULTATION
+}
+
+enum BookingType {
+  EVENT
+  HOTEL_STAY
+  CONSULTATION
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum KycStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum VendorType {
+  EVENT_VENUE
+  HOTEL_RESORT
+  EXPERT_MENTOR
 }
 
 model User {
@@ -21,6 +65,7 @@ model User {
   passwordHash            String
   fullName                String
   phone                   String?
+  emailVerified           Boolean                      @default(false)
   roles                   Role[]
   providerProfile         ServiceProvider?
   services                ServiceListing[]             @relation("OwnerServices")
@@ -33,32 +78,48 @@ model User {
   recommendedOfficers     NodalOfficerRecommendation[] @relation("RecommendedOfficer")
   recommendationsByMe     NodalOfficerRecommendation[] @relation("RecommendedByManager")
   managerAssignment       ManagerAssignment?           @relation("ManagerAssignment")
-  refreshTokens            RefreshToken[]               @relation("UserRefreshTokens")
+  refreshTokens           RefreshToken[]               @relation("UserRefreshTokens")
+  ticketsRequested        SupportTicket[]              @relation("TicketRequester")
+  ticketsAssigned         SupportTicket[]              @relation("TicketAssignee")
+  ticketReplies           TicketReply[]
+  notifications           Notification[]
+  adminActions            AdminAction[]
   createdAt               DateTime                     @default(now())
   updatedAt               DateTime                     @updatedAt
+
+  @@index([createdAt])
 }
 
 model Role {
   id     String   @id @default(auto()) @map("_id") @db.ObjectId
   role   UserRole
   userId String   @db.ObjectId
-  user   User     @relation(fields: [userId], references: [id])
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, role])
+  @@index([userId])
 }
 
+// --- ER: Vendors (ServiceProvider = Vendor) ---
 model ServiceProvider {
   id             String                   @id @default(auto()) @map("_id") @db.ObjectId
   userId         String                   @unique @db.ObjectId
+  vendorType     VendorType?
+  businessName   String?
   kycDocumentUrl String?
+  kycStatus      KycStatus                @default(PENDING)
+  documents      Json?
   pricingDetails String?
   photos         Json?
   status         ProviderStatus           @default(PENDING)
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
-  user           User                     @relation(fields: [userId], references: [id])
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignments    VerificationAssignment[] @relation("ProviderAssignments")
   payments       Payment[]
+
+  @@index([status])
+  @@index([kycStatus])
 }
 
 enum ProviderStatus {
@@ -67,31 +128,48 @@ enum ProviderStatus {
   REJECTED
 }
 
+// --- ER: Services (Hotels/Experts are ServiceListing by listingType) ---
 model ServiceListing {
-  id                String                   @id @default(auto()) @map("_id") @db.ObjectId
-  ownerId           String                   @db.ObjectId
-  assignedManagerId String?                 @db.ObjectId // Manager assigned by admin to oversee verification
-  assignedNodalOfficerId String?             @db.ObjectId // Nodal officer assigned by manager
-  title             String
-  description       String
-  location          String
-  address           String?
-  pincode           String?
-  eventTypes        String? // Comma-separated: "Weddings,Corporate"
-  propertyType      String? // Venue type: "Banquet Hall", "Outdoor Lawn", etc.
-  capacity          Int?
-  amenities         String? // JSON or comma-separated
-  photos            Json? // Array of image URLs
-  price             Float
-  status            ServiceStatus            @default(PENDING)
-  submittedAt       DateTime                 @default(now())
-  publishedAt       DateTime?
-  owner             User                     @relation("OwnerServices", fields: [ownerId], references: [id])
-  assignedManager   User?                    @relation("ManagerServices", fields: [assignedManagerId], references: [id])
-  assignedNodalOfficer User?                 @relation("NodalOfficerServices", fields: [assignedNodalOfficerId], references: [id])
-  verificationTasks VerificationAssignment[] @relation("ServiceAssignments")
-  bookings          Booking[]                @relation("ServiceBookings")
-  reviews           Review[]
+  id                     String                   @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId                String                   @db.ObjectId
+  categoryId             String?                  @db.ObjectId
+  assignedManagerId      String?                  @db.ObjectId
+  assignedNodalOfficerId String?                  @db.ObjectId
+  listingType            ListingType              @default(EVENT_VENUE)
+  title                  String
+  description            String
+  location               String
+  address                String?
+  pincode                String?
+  eventTypes             String?
+  propertyType           String?
+  capacity               Int?
+  amenities              String?
+  photos                 Json?
+  price                  Float
+  slotDurationMinutes    Int?
+  roomTypes              Json?
+  status                 ServiceStatus            @default(PENDING)
+  submittedAt            DateTime                 @default(now())
+  publishedAt           DateTime?
+  owner                  User                     @relation("OwnerServices", fields: [ownerId], references: [id], onDelete: Cascade)
+  category               ServiceCategory?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  assignedManager        User?                    @relation("ManagerServices", fields: [assignedManagerId], references: [id], onDelete: SetNull)
+  assignedNodalOfficer   User?                    @relation("NodalOfficerServices", fields: [assignedNodalOfficerId], references: [id], onDelete: SetNull)
+  verificationTasks      VerificationAssignment[] @relation("ServiceAssignments")
+  packages               Package[]
+  rooms                  Room[]
+  expertSlots            ExpertSlot[]
+  bookings               Booking[]                @relation("ServiceBookings")
+  reviews                Review[]
+  consultancyBookings    ConsultancyBooking[]     @relation("ExpertConsultancyBookings")
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([listingType])
+  @@index([categoryId])
+  @@index([assignedManagerId])
+  @@index([assignedNodalOfficerId])
 }
 
 enum ServiceStatus {
@@ -125,33 +203,229 @@ enum VerificationStatus {
 }
 
 model Booking {
-  id            String         @id @default(auto()) @map("_id") @db.ObjectId
-  serviceId     String         @db.ObjectId
-  userId        String         @db.ObjectId
-  scheduledDate DateTime
-  status        BookingStatus  @default(CONFIRMED)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  service       ServiceListing @relation("ServiceBookings", fields: [serviceId], references: [id])
-  user          User           @relation("UserBookings", fields: [userId], references: [id])
-  payment       Payment?
+  id              String          @id @default(auto()) @map("_id") @db.ObjectId
+  serviceId       String          @db.ObjectId
+  userId          String          @db.ObjectId
+  roomId          String?         @db.ObjectId
+  packageId       String?         @db.ObjectId
+  couponId        String?         @db.ObjectId
+  bookingType     BookingType     @default(EVENT)
+  scheduledDate   DateTime
+  checkIn         DateTime?
+  checkOut        DateTime?
+  slotStart       DateTime?
+  slotEnd         DateTime?
+  guests          Int?
+  metadata        Json?
+  status          BookingStatus   @default(REQUESTED)
+  paymentStatus   PaymentStatus? // Denormalized from Payment; PENDING when payment initiated, SUCCESS when paid
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  service             ServiceListing @relation("ServiceBookings", fields: [serviceId], references: [id], onDelete: Restrict)
+  user                User           @relation("UserBookings", fields: [userId], references: [id], onDelete: Cascade)
+  room                Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  package             Package?       @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  coupon              Coupon?        @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  payment             Payment?       // 1—1: Payment.bookingId references this
+  reviews             Review[]
+  disputes            Dispute[]
+  consultancyBooking  ConsultancyBooking?
+  supportTickets      SupportTicket[]
+  expertSlots        ExpertSlot[]   // slots locked by this booking (CONSULTATION)
+
+  @@index([userId])
+  @@index([serviceId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([scheduledDate])
+  @@index([createdAt])
+}
+
+// Rooms for hotel/resort listings
+model Room {
+  id                String         @id @default(auto()) @map("_id") @db.ObjectId
+  serviceListingId  String         @db.ObjectId
+  name              String         // e.g. "Deluxe King", "Suite 101"
+  roomType          String?        // e.g. "deluxe", "suite"
+  capacity          Int            @default(1)
+  pricePerNight     Float
+  status            RoomStatus     @default(AVAILABLE)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  serviceListing    ServiceListing @relation(fields: [serviceListingId], references: [id], onDelete: Cascade)
+  bookings          Booking[]
+
+  @@index([serviceListingId])
+  @@index([serviceListingId, status])
+}
+
+enum RoomStatus {
+  AVAILABLE
+  BOOKED
+  MAINTENANCE
+}
+
+// Expert availability slots for consultations (locked by bookingId after payment)
+model ExpertSlot {
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  serviceListingId  String          @db.ObjectId
+  bookingId         String?         @db.ObjectId  // set when booking is confirmed (payment success); cleared on cancel
+  startTime         DateTime
+  endTime           DateTime
+  status            SlotStatus      @default(AVAILABLE)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  serviceListing    ServiceListing  @relation(fields: [serviceListingId], references: [id], onDelete: Cascade)
+  booking           Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([serviceListingId])
+  @@index([serviceListingId, status])
+  @@index([bookingId])
+}
+
+enum SlotStatus {
+  AVAILABLE
+  BOOKED
+}
+
+model Package {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  serviceListingId String        @db.ObjectId
+  name            String         // e.g. "Basic", "Premium"
+  description     String?
+  price           Float
+  currency        String         @default("INR")
+  features        Json?          // ["Feature 1", "Feature 2"]
+  displayOrder    Int            @default(0)
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  serviceListing  ServiceListing @relation(fields: [serviceListingId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+
+  @@index([serviceListingId, isActive])
 }
 
 enum BookingStatus {
-  CONFIRMED
-  CANCELLED
-  COMPLETED
+  REQUESTED       // 1. User selected service, booking created
+  PENDING_PAYMENT // 2. Payment initiated, awaiting gateway
+  CONFIRMED       // 3. Payment success, vendor/customer notified
+  COMPLETED       // 4. Service completed
+  CANCELLED       // Cancelled (from any state)
 }
 
+// --- ER: Payments (Booking 1—1 Payment) ---
 model Payment {
-  id          String           @id @default(auto()) @map("_id") @db.ObjectId
-  bookingId   String           @unique @db.ObjectId
-  amount      Float
-  status      PaymentStatus    @default(PENDING)
-  providerId  String?          @db.ObjectId
-  processedAt DateTime?
-  booking     Booking          @relation(fields: [bookingId], references: [id])
-  provider    ServiceProvider? @relation(fields: [providerId], references: [id])
+  id             String            @id @default(auto()) @map("_id") @db.ObjectId
+  bookingId      String            @unique @db.ObjectId
+  amount         Float
+  currency       String            @default("INR")
+  status         PaymentStatus     @default(PENDING)
+  gateway        String?
+  transactionId  String?
+  providerId     String?           @db.ObjectId
+  processedAt    DateTime?
+  refundAmount   Float?
+  refundedAt     DateTime?
+  booking        Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  provider       ServiceProvider?  @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  commission     Commission?
+
+  @@index([status])
+  @@index([providerId])
+}
+
+model Coupon {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  code         String    @unique
+  discountType DiscountType @default(PERCENT)
+  discountValue Float    // percent 1-100 or fixed amount
+  minAmount    Float?   // minimum booking amount to apply
+  maxUses      Int?     // null = unlimited
+  usedCount    Int      @default(0)
+  validFrom    DateTime
+  validTo      DateTime
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  bookings     Booking[]
+
+  @@index([code, isActive])
+  @@index([validFrom, validTo])
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+model Commission {
+  id         String          @id @default(auto()) @map("_id") @db.ObjectId
+  paymentId  String          @unique @db.ObjectId
+  amount     Float           // platform commission amount
+  status     CommissionStatus @default(PENDING)
+  paidAt     DateTime?
+  createdAt  DateTime        @default(now())
+  payment    Payment         @relation(fields: [paymentId], references: [id])
+}
+
+enum CommissionStatus {
+  PENDING
+  PAID
+  WAIVED
+}
+
+model Dispute {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  bookingId   String        @db.ObjectId
+  raisedById  String        @db.ObjectId
+  reason      String
+  description String?
+  status      DisputeStatus  @default(OPEN)
+  resolution  String?
+  resolvedById String?       @db.ObjectId
+  resolvedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  booking     Booking       @relation(fields: [bookingId], references: [id])
+}
+
+enum DisputeStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model Notification {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, readAt])
+}
+
+// Admin audit log: who did what, when
+model AdminAction {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  adminId    String   @db.ObjectId
+  action     String   // e.g. "KYC_APPROVE", "VENDOR_REJECT", "BOOKING_UPDATE"
+  entityType String   // e.g. "ServiceProvider", "Booking", "User"
+  entityId   String?  @db.ObjectId
+  details    Json?
+  createdAt  DateTime @default(now())
+  admin      User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }
 
 enum PaymentStatus {
@@ -160,15 +434,23 @@ enum PaymentStatus {
   FAILED
 }
 
+// --- ER: Reviews (Booking 1—M Reviews; also tied to Service) ---
 model Review {
-  id        String         @id @default(auto()) @map("_id") @db.ObjectId
-  serviceId String         @db.ObjectId
-  userId    String         @db.ObjectId
-  rating    Int
-  comment   String?
-  createdAt DateTime       @default(now())
-  service   ServiceListing @relation(fields: [serviceId], references: [id])
-  user      User           @relation(fields: [userId], references: [id])
+  id         String          @id @default(auto()) @map("_id") @db.ObjectId
+  serviceId  String          @db.ObjectId
+  userId     String          @db.ObjectId
+  bookingId  String?         @db.ObjectId
+  rating     Int
+  comment    String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  service    ServiceListing  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking    Booking?        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@index([userId])
+  @@index([bookingId])
 }
 
 // Nodal Officer Assignment - Officers assigned to areas/regions by admin
@@ -281,17 +563,85 @@ enum ManagerAssignmentStatus {
 
 // Service Category - Service types that can be shown in navbar dropdown
 model ServiceCategory {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  name         String   @unique // e.g., "Wedding Planning", "Catering"
+  id           String            @id @default(auto()) @map("_id") @db.ObjectId
+  name         String            @unique
   description  String?
-  showInNavbar Boolean  @default(false) // Whether to show in navbar dropdown
-  displayOrder Int      @default(0) // Order in which to display in navbar
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  showInNavbar Boolean           @default(false)
+  displayOrder Int               @default(0)
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  listings     ServiceListing[]
 
   @@index([showInNavbar, isActive])
   @@index([displayOrder])
+}
+
+// OTP for email verification / password reset
+model OtpVerification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  otp       String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, used])
+  @@index([expiresAt])
+}
+
+// --- ER: Expert 1—M ConsultancyBookings ---
+model ConsultancyBooking {
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  bookingId         String          @unique @db.ObjectId
+  expertServiceId   String          @db.ObjectId
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  booking           Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  expertService     ServiceListing  @relation("ExpertConsultancyBookings", fields: [expertServiceId], references: [id], onDelete: Cascade)
+
+  @@index([expertServiceId])
+}
+
+// --- ER: SupportTickets (User 1—M SupportTickets) ---
+// Support tickets: userId (requester), optional bookingId, message (description), status, adminReply
+model SupportTicket {
+  id          String         @id @default(auto()) @map("_id") @db.ObjectId
+  requesterId String         @db.ObjectId
+  assigneeId  String?        @db.ObjectId
+  bookingId   String?        @db.ObjectId
+  subject     String
+  description String         // message
+  adminReply  String?        // admin/support reply
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  category    String?
+  closedAt    DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  requester   User           @relation("TicketRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignee    User?          @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  booking     Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  replies     TicketReply[]
+
+  @@index([requesterId])
+  @@index([assigneeId])
+  @@index([bookingId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model TicketReply {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  ticketId  String        @db.ObjectId
+  userId    String        @db.ObjectId
+  message   String
+  isInternal Boolean     @default(false) // Support-only visibility
+  createdAt DateTime     @default(now())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
 }
 
 // Refresh Token - For secure token refresh pattern

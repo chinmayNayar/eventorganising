@@ -6,14 +6,18 @@
   "scripts": {
     "dev": "NODE_ENV=development tsx watch src/server.ts",
     "build": "tsc",
-    "start": "NODE_ENV=production node dist/server.js",
+    "start": "NODE_ENV=production node dist/src/server.js",
     "start:dev": "NODE_ENV=development tsx watch src/server.ts",
-    "start:prod": "NODE_ENV=production node dist/server.js",
+    "start:prod": "NODE_ENV=production node dist/src/server.js",
     "lint": "eslint . --ext .ts",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:studio": "prisma studio",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "e2e:flow": "tsx scripts/e2e-flow.ts",
+    "crud:test": "tsx scripts/crud-test.ts",
+    "booking:lifecycle": "tsx scripts/booking-lifecycle-test.ts",
+    "availability:test": "tsx scripts/availability-conflict-test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",
@@ -41,7 +45,7 @@
     "eslint": "^9.12.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-import": "^2.30.0",
-    "prisma": "^6.1.0",
+    "prisma": "^6.19.2",
     "tsx": "^4.16.0",
     "typescript": "^5.6.3"
   }

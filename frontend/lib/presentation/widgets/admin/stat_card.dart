@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 const _primaryColor = Color(0xFF6045E2);
 const _accentColor = Color(0xFF7358FF);

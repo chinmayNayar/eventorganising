@@ -26,6 +26,7 @@ class ServiceListingEntity extends Equatable {
     this.assignedManager,
     this.assignedNodalOfficerId,
     this.assignedNodalOfficer,
+    this.listingType,
   });
 
   final String id;
@@ -48,6 +49,8 @@ class ServiceListingEntity extends Equatable {
   final UserEntity? assignedManager;
   final String? assignedNodalOfficerId;
   final UserEntity? assignedNodalOfficer;
+  /// EVENT_VENUE | HOTEL_RESORT | CONSULTATION (from API)
+  final String? listingType;
 
   bool get isPublished => status == ServiceStatus.published;
 
@@ -73,5 +76,6 @@ class ServiceListingEntity extends Equatable {
         assignedManager,
         assignedNodalOfficerId,
         assignedNodalOfficer,
+        listingType,
       ];
 }

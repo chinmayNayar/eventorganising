@@ -5,6 +5,7 @@ class ReviewModel extends ReviewEntity {
     required super.id,
     required super.serviceId,
     required super.userId,
+    required super.bookingId,
     required super.rating,
     super.comment,
     super.createdAt,
@@ -15,6 +16,7 @@ class ReviewModel extends ReviewEntity {
       id: json['id']?.toString() ?? '',
       serviceId: json['serviceId']?.toString() ?? '',
       userId: json['userId']?.toString() ?? '',
+      bookingId: json['bookingId']?.toString() ?? '',
       rating: int.tryParse(json['rating'].toString()) ?? 0,
       comment: json['comment']?.toString(),
       createdAt: json['createdAt'] != null
@@ -27,6 +29,7 @@ class ReviewModel extends ReviewEntity {
         'id': id,
         'serviceId': serviceId,
         'userId': userId,
+        'bookingId': bookingId,
         'rating': rating,
         'comment': comment,
         'createdAt': createdAt?.toIso8601String(),

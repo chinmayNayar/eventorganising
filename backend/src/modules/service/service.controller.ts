@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 
 import type { AuthenticatedRequest } from '../../middleware/authMiddleware.js';
 import { HttpError } from '../../middleware/errorHandler.js';
+import * as reviewService from '../review/review.service.js';
 import * as serviceService from './service.service.js';
 
 export async function createService(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -20,23 +21,10 @@ export async function createService(req: AuthenticatedRequest, res: Response, ne
 
 export async function listMyServices(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    if (!req.user) {
-      throw new HttpError(401, 'Unauthorized');
-    }
+    if (!req.user) throw new HttpError(401, 'Unauthorized');
     const prisma = req.app.locals.prisma as PrismaClient;
-    
-    // Check if user is a nodal officer (roles are strings in JWT payload)
-    const isNodalOfficer = req.user.roles.includes('NODAL_OFFICER');
-    
-    if (isNodalOfficer) {
-      // Return services assigned to this nodal officer
-      const services = await serviceService.listNodalOfficerServices(prisma, req.user.id);
-      res.json(services);
-    } else {
-      // Return services owned by this user
-      const services = await serviceService.listUserServices(prisma, req.user.id);
-      res.json(services);
-    }
+    const services = await serviceService.listMyServices(prisma, req.user.id, req.user.roles);
+    res.json(services);
   } catch (error) {
     next(error);
   }
@@ -75,11 +63,55 @@ export async function listManagedServices(req: AuthenticatedRequest, res: Respon
   }
 }
 
-export async function listPublishedPublic(_req: Request, res: Response, next: NextFunction) {
+export async function listPublishedPublic(req: Request, res: Response, next: NextFunction) {
   try {
-    const prisma = res.app.locals.prisma as PrismaClient;
-    const services = await serviceService.listPublished(prisma);
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const listingType = req.query.listingType as string | undefined;
+    const categoryId = req.query.categoryId as string | undefined;
+    const location = req.query.location as string | undefined;
+    const minPrice = req.query.minPrice != null ? Number(req.query.minPrice) : undefined;
+    const maxPrice = req.query.maxPrice != null ? Number(req.query.maxPrice) : undefined;
+    const search = req.query.search as string | undefined;
+    const services = await serviceService.listPublishedWithFilters(prisma, {
+      listingType,
+      categoryId,
+      location,
+      minPrice: Number.isFinite(minPrice) ? minPrice : undefined,
+      maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
+      search,
+    });
     res.json(services);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listServiceReviews(req: Request, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const reviews = await reviewService.listByService(prisma, req.params.serviceId);
+    res.json(reviews);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listServicePackages(req: Request, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const packages = await serviceService.listPackagesByService(prisma, req.params.serviceId);
+    res.json(packages);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createPackage(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new HttpError(401, 'Unauthorized');
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const pkg = await serviceService.createPackage(prisma, req.user.id, req.body);
+    res.status(201).json(pkg);
   } catch (error) {
     next(error);
   }

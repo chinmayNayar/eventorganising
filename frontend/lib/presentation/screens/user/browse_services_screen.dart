@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_empty_view.dart';
+import '../../../core/widgets/app_error_view.dart';
 import '../../../core/widgets/app_loader.dart';
 import '../../../domain/entities/service_listing.dart';
 import '../../providers/app_providers.dart';
+import 'vendor_listing_screen.dart';
+import 'hotel_listing_screen.dart';
+import 'book_service_screen.dart';
+import 'my_bookings_screen.dart';
+import 'reviews_screen.dart';
 
 class BrowseServicesScreen extends ConsumerWidget {
   const BrowseServicesScreen({super.key});
@@ -13,32 +21,41 @@ class BrowseServicesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final servicesAsync = ref.watch(publicServicesProvider);
+    final servicesAsync = ref.watch(listedServicesProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Browse Verified Services'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push(VendorListingScreen.routePath),
+            icon: const Icon(Icons.store_outlined, size: 20),
+            label: const Text('Vendors'),
+          ),
+          TextButton.icon(
+            onPressed: () => context.push(HotelListingScreen.routePath),
+            icon: const Icon(Icons.hotel_outlined, size: 20),
+            label: const Text('Hotels'),
+          ),
+          TextButton(
+            onPressed: () => context.push(BookServiceScreen.routePath),
+            child: const Text('Book'),
+          ),
+          TextButton(
+            onPressed: () => context.push(MyBookingsScreen.routePath),
+            child: const Text('My Bookings'),
+          ),
+          TextButton(
+            onPressed: () => context.push(ReviewsScreen.routePath),
+            child: const Text('Reviews'),
+          ),
+        ],
       ),
       body: servicesAsync.when(
         data: (services) => _ServicesList(services: services),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Failed to load services',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(color: Theme.of(context).colorScheme.error),
-                ),
-                const SizedBox(height: 12),
-                Text(error.toString()),
-              ],
-            ),
-          ),
+        error: (error, _) => AppErrorView(
+          message: error.toString().replaceFirst(RegExp(r'^Exception:?\s*'), ''),
+          onRetry: () => ref.invalidate(listedServicesProvider),
         ),
         loading: () => const Center(child: AppLoader()),
       ),
@@ -54,11 +71,9 @@ class _ServicesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (services.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('No verified services yet. Check back soon!'),
-        ),
+      return const AppEmptyView(
+        message: 'No verified services yet.',
+        subtitle: 'Check back soon!',
       );
     }
 

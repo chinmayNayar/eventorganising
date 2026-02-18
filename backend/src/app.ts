@@ -12,7 +12,17 @@ import authRoutes from './modules/auth/auth.routes.js';
 import serviceRoutes from './modules/service/service.routes.js';
 import verificationRoutes from './modules/verification/verification.routes.js';
 import bookingRoutes from './modules/booking/booking.routes.js';
+import paymentRoutes from './modules/payment/payment.routes.js';
+import reviewRoutes from './modules/review/review.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
+import supportRoutes from './modules/support/support.routes.js';
+import disputeRoutes from './modules/dispute/dispute.routes.js';
+import notificationRoutes from './modules/notification/notification.routes.js';
+import couponRoutes from './modules/coupon/coupon.routes.js';
+import userApiRoutes from './modules/user-api/user-api.routes.js';
+import vendorRoutes from './modules/vendor/vendor.routes.js';
+import hotelRoutes from './modules/hotel/hotel.routes.js';
+import expertRoutes from './modules/expert/expert.routes.js';
 
 const app = express();
 
@@ -106,7 +116,17 @@ app.use('/auth', authLimiter, authRoutes);
 app.use('/service', serviceRoutes);
 app.use('/service', verificationRoutes);
 app.use('/booking', bookingRoutes);
+app.use('/payment', paymentRoutes);
+app.use('/review', reviewRoutes);
 app.use('/admin', adminRoutes);
+app.use('/support', supportRoutes);
+app.use('/dispute', disputeRoutes);
+app.use('/notification', notificationRoutes);
+app.use('/coupon', couponRoutes);
+app.use(userApiRoutes); // GET /services, /vendors, /hotels; POST/GET /bookings; POST /reviews
+app.use('/vendor', vendorRoutes);
+app.use('/hotel', hotelRoutes);
+app.use('/expert', expertRoutes);
 
 app.use(errorHandler);
 

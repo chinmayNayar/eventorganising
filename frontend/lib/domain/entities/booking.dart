@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum BookingStatus { confirmed, cancelled, completed }
+enum BookingStatus { requested, confirmed, cancelled, completed }
 
 class BookingEntity extends Equatable {
   const BookingEntity({
@@ -9,6 +9,7 @@ class BookingEntity extends Equatable {
     required this.userId,
     required this.scheduledDate,
     required this.status,
+    this.serviceTitle,
   });
 
   final String id;
@@ -16,7 +17,8 @@ class BookingEntity extends Equatable {
   final String userId;
   final DateTime scheduledDate;
   final BookingStatus status;
+  final String? serviceTitle;
 
   @override
-  List<Object?> get props => [id, serviceId, userId, scheduledDate, status];
+  List<Object?> get props => [id, serviceId, userId, scheduledDate, status, serviceTitle];
 }

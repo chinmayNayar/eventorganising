@@ -27,7 +27,6 @@ class ProviderVenueCard extends StatelessWidget {
       case ServiceStatus.rejected:
         return Colors.red;
       case ServiceStatus.pending:
-      default:
         return Colors.grey;
     }
   }
@@ -43,7 +42,6 @@ class ProviderVenueCard extends StatelessWidget {
       case ServiceStatus.rejected:
         return 'Rejected';
       case ServiceStatus.pending:
-      default:
         return 'Pending';
     }
   }

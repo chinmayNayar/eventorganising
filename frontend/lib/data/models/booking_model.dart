@@ -7,9 +7,12 @@ class BookingModel extends BookingEntity {
     required super.userId,
     required super.scheduledDate,
     required super.status,
+    super.serviceTitle,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
+    final service = json['service'];
+    final serviceTitle = service is Map ? service['title']?.toString() : null;
     return BookingModel(
       id: json['id']?.toString() ?? '',
       serviceId: json['serviceId']?.toString() ?? '',
@@ -19,11 +22,16 @@ class BookingModel extends BookingEntity {
               DateTime.now()
           : DateTime.now(),
       status: _statusFromString(json['status']?.toString() ?? 'CONFIRMED'),
+      serviceTitle: serviceTitle,
     );
   }
 
   static BookingStatus _statusFromString(String value) {
     switch (value.toUpperCase()) {
+      case 'REQUESTED':
+        return BookingStatus.requested;
+      case 'PENDING_PAYMENT':
+        return BookingStatus.confirmed; // treat as in-progress
       case 'CANCELLED':
         return BookingStatus.cancelled;
       case 'COMPLETED':

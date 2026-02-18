@@ -104,6 +104,28 @@ class ApiClient {
     }
   }
 
+  Future<Response<T>> patch<T>(
+    String path, {
+    Object? data,
+  }) async {
+    try {
+      String? token;
+      try {
+        token = await _secureStorage.read(AppConstants.tokenKey);
+      } catch (e) {
+        token = null;
+      }
+      final response = await _dio.patch<T>(
+        path,
+        data: data,
+        options: Options(headers: _authHeader(token)),
+      );
+      return response;
+    } on DioException catch (error) {
+      throw AppException.fromDio(error);
+    }
+  }
+
   Future<Response<T>> delete<T>(
     String path, {
     Object? data,

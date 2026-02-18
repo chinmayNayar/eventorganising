@@ -9,9 +9,15 @@ import '../../data/repositories/service_repository_impl.dart';
 import '../../data/sources/admin_remote_source.dart';
 import '../../data/sources/auth_remote_source.dart';
 import '../../data/sources/booking_remote_source.dart';
+import '../../data/sources/expert_remote_source.dart';
+import '../../data/sources/hotel_remote_source.dart';
+import '../../data/sources/review_remote_source.dart';
 import '../../data/sources/service_remote_source.dart';
+import '../../data/sources/vendor_remote_source.dart';
 import '../../domain/entities/service_listing.dart';
+import '../../domain/entities/service_provider.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../../domain/entities/booking.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/booking_repository.dart';
 import '../../domain/repositories/service_repository.dart';
@@ -89,4 +95,44 @@ final adminUseCasesProvider = Provider<AdminUseCases>((ref) {
 final publicServicesProvider =
     FutureProvider<List<ServiceListingEntity>>((ref) {
   return ref.read(serviceUseCasesProvider).fetchPublicServices();
+});
+
+/// User API: GET /services (preferred for browse)
+final listedServicesProvider =
+    FutureProvider<List<ServiceListingEntity>>((ref) {
+  return ref.read(serviceRemoteSourceProvider).fetchListedServices();
+});
+
+/// User API: GET /vendors
+final vendorsProvider =
+    FutureProvider<List<ServiceProviderEntity>>((ref) {
+  return ref.read(serviceRemoteSourceProvider).fetchVendors();
+});
+
+/// User API: GET /hotels
+final hotelsProvider =
+    FutureProvider<List<ServiceListingEntity>>((ref) {
+  return ref.read(serviceRemoteSourceProvider).fetchHotels();
+});
+
+/// User API: GET /bookings/:userId (family by userId)
+final myBookingsProvider =
+    FutureProvider.family<List<BookingEntity>, String>((ref, userId) {
+  return ref.read(bookingUseCasesProvider).fetchBookingsByUserId(userId);
+});
+
+final reviewRemoteSourceProvider = Provider<ReviewRemoteSource>((ref) {
+  return ReviewRemoteSource();
+});
+
+final vendorRemoteSourceProvider = Provider<VendorRemoteSource>((ref) {
+  return VendorRemoteSource();
+});
+
+final hotelRemoteSourceProvider = Provider<HotelRemoteSource>((ref) {
+  return HotelRemoteSource();
+});
+
+final expertRemoteSourceProvider = Provider<ExpertRemoteSource>((ref) {
+  return ExpertRemoteSource();
 });

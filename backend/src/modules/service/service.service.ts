@@ -1,4 +1,4 @@
-import type { PrismaClient, ServiceStatus, VerificationStatus } from '@prisma/client';
+import type { Prisma, PrismaClient, ServiceStatus, VerificationStatus } from '@prisma/client';
 
 import { HttpError } from '../../middleware/errorHandler.js';
 
@@ -6,6 +6,8 @@ export async function createService(
   prisma: PrismaClient,
   ownerId: string,
   data: {
+    listingType?: 'EVENT_VENUE' | 'HOTEL_RESORT' | 'CONSULTATION';
+    categoryId?: string;
     title: string;
     description: string;
     location: string;
@@ -17,11 +19,15 @@ export async function createService(
     amenities?: string;
     photos?: string[];
     price: number;
+    slotDurationMinutes?: number;
+    roomTypes?: { name: string; count: number; price: number }[];
   },
 ) {
   return prisma.serviceListing.create({
     data: {
       ownerId,
+      listingType: data.listingType ?? 'EVENT_VENUE',
+      categoryId: data.categoryId,
       title: data.title,
       description: data.description,
       location: data.location,
@@ -31,18 +37,28 @@ export async function createService(
       propertyType: data.propertyType,
       capacity: data.capacity,
       amenities: data.amenities,
-      photos: data.photos ? (data.photos as any) : null,
+      photos: (data.photos ?? null) as Prisma.InputJsonValue,
       price: data.price,
+      slotDurationMinutes: data.slotDurationMinutes,
+      roomTypes: (data.roomTypes ?? null) as Prisma.InputJsonValue,
     },
   });
 }
 
 export function listUserServices(prisma: PrismaClient, ownerId: string) {
-  return prisma.serviceListing.findMany({ 
+  return prisma.serviceListing.findMany({
     where: { ownerId },
     include: { owner: { include: { roles: true } } },
     orderBy: { submittedAt: 'desc' },
   });
+}
+
+/** List services for current user: nodal officer sees assigned services, others see owned services. */
+export function listMyServices(prisma: PrismaClient, userId: string, roles: string[]) {
+  const isNodalOfficer = roles.some((r) => String(r).toUpperCase() === 'NODAL_OFFICER');
+  return isNodalOfficer
+    ? listNodalOfficerServices(prisma, userId)
+    : listUserServices(prisma, userId);
 }
 
 // Fetch services assigned to a nodal officer
@@ -66,14 +82,88 @@ export function listPublished(prisma: PrismaClient) {
   return prisma.serviceListing.findMany({ where: { status: 'PUBLISHED' } });
 }
 
+export function listPublishedWithFilters(
+  prisma: PrismaClient,
+  filters: {
+    listingType?: string;
+    categoryId?: string;
+    location?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    search?: string;
+  } = {}
+) {
+  const where: Record<string, unknown> = { status: 'PUBLISHED' };
+  if (filters.listingType) where.listingType = filters.listingType;
+  if (filters.categoryId) where.categoryId = filters.categoryId;
+  if (filters.minPrice != null || filters.maxPrice != null) {
+    where.price = {};
+    if (filters.minPrice != null) (where.price as Record<string, number>).gte = filters.minPrice;
+    if (filters.maxPrice != null) (where.price as Record<string, number>).lte = filters.maxPrice;
+  }
+  if (filters.location) {
+    where.location = { contains: filters.location };
+  }
+  if (filters.search) {
+    where.OR = [
+      { title: { contains: filters.search } },
+      { description: { contains: filters.search } },
+    ];
+  }
+  return prisma.serviceListing.findMany({
+    where: where as object,
+    include: { category: { select: { id: true, name: true } } },
+    orderBy: { publishedAt: 'desc' },
+  });
+}
+
 export function listManagedServices(prisma: PrismaClient, managerId: string) {
   return prisma.serviceListing.findMany({
     where: { assignedManagerId: managerId },
-    include: { 
+    include: {
       owner: { select: { id: true, fullName: true, email: true } },
       assignedManager: { include: { roles: true } },
       assignedNodalOfficer: { include: { roles: true } },
     } as any,
+  });
+}
+
+export function listPackagesByService(prisma: PrismaClient, serviceId: string) {
+  return prisma.package.findMany({
+    where: { serviceListingId: serviceId, isActive: true },
+    orderBy: { displayOrder: 'asc' },
+  });
+}
+
+export async function createPackage(
+  prisma: PrismaClient,
+  userId: string,
+  data: {
+    serviceListingId: string;
+    name: string;
+    description?: string;
+    price: number;
+    currency?: string;
+    features?: string[];
+    displayOrder?: number;
+  }
+) {
+  const listing = await prisma.serviceListing.findUnique({
+    where: { id: data.serviceListingId },
+    select: { ownerId: true },
+  });
+  if (!listing) throw new HttpError(404, 'Service not found');
+  if (listing.ownerId !== userId) throw new HttpError(403, 'Forbidden');
+  return prisma.package.create({
+    data: {
+      serviceListingId: data.serviceListingId,
+      name: data.name,
+      description: data.description,
+      price: data.price,
+      currency: data.currency ?? 'INR',
+      features: (data.features ?? undefined) as Prisma.InputJsonValue | undefined,
+      displayOrder: data.displayOrder ?? 0,
+    },
   });
 }
 
@@ -333,14 +423,16 @@ export async function onboardProvider(
       update: {
         kycDocumentUrl: data.kycDocumentUrl,
         pricingDetails: data.pricingDetails,
-        photos: data.photoUrls ?? [],
+        photos: (data.photoUrls ?? []) as Prisma.InputJsonValue,
         status: 'PENDING',
+        kycStatus: 'SUBMITTED',
       },
       create: {
         userId,
         kycDocumentUrl: data.kycDocumentUrl,
         pricingDetails: data.pricingDetails,
-        photos: data.photoUrls ?? [],
+        photos: (data.photoUrls ?? []) as Prisma.InputJsonValue,
+        kycStatus: 'SUBMITTED',
       },
     });
   });

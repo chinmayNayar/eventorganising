@@ -1,13 +1,18 @@
-import type { PrismaClient, User } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 
 import { env } from '../../config/env.js';
 import { HttpError } from '../../middleware/errorHandler.js';
 import {
   createRefreshToken,
   generateRefreshToken,
+  findRefreshToken,
+  deleteRefreshToken as deleteRefreshTokenStorage,
 } from './refreshToken.service.js';
 import { signToken } from '../../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../../utils/password.js';
+import * as authRepository from './auth.repository.js';
+import type { AuthResponseDto, ProfileResponseDto, RefreshResponseDto } from './auth.types.js';
 
 export async function register(
   prisma: PrismaClient,
@@ -16,34 +21,27 @@ export async function register(
     password: string;
     fullName: string;
     phone?: string;
-    role?: 'USER' | 'PROVIDER';
+    role?: string;
     deviceId?: string;
     ipAddress?: string;
     userAgent?: string;
   }
-) {
-  const exists = await prisma.user.findUnique({ where: { email: data.email } });
+): Promise<AuthResponseDto> {
+  const exists = await authRepository.findUserByEmail(prisma, data.email);
   if (exists) {
     throw new HttpError(409, 'Email already registered');
   }
 
   const passwordHash = await hashPassword(data.password);
-  const role = data.role || 'USER';
+  const role = (data.role || 'USER') as UserRole;
 
-  const user = await prisma.user.create({
-    data: {
-      email: data.email,
-      passwordHash,
-      fullName: data.fullName,
-      phone: data.phone,
-      roles: {
-        create: [{ role: role as 'USER' | 'PROVIDER' }],
-      },
-    },
-    include: { roles: true },
-  });
+  const user = await authRepository.createUser(prisma, {
+    email: data.email,
+    passwordHash,
+    fullName: data.fullName,
+    phone: data.phone,
+  }, role);
 
-  // Generate refresh token
   const refreshToken = generateRefreshToken();
   await createRefreshToken(prisma, user.id, refreshToken, {
     deviceId: data.deviceId,
@@ -63,12 +61,8 @@ export async function login(
     ipAddress?: string;
     userAgent?: string;
   }
-) {
-  const user = await prisma.user.findUnique({
-    where: { email: data.email },
-    include: { roles: true },
-  });
-
+): Promise<AuthResponseDto> {
+  const user = await authRepository.findUserByEmail(prisma, data.email);
   if (!user) {
     throw new HttpError(401, 'Invalid credentials');
   }
@@ -78,7 +72,6 @@ export async function login(
     throw new HttpError(401, 'Invalid credentials');
   }
 
-  // Generate refresh token
   const refreshToken = generateRefreshToken();
   await createRefreshToken(prisma, user.id, refreshToken, {
     deviceId: data.deviceId,
@@ -89,31 +82,66 @@ export async function login(
   return buildAuthResponse(user, refreshToken);
 }
 
+export async function getProfile(prisma: PrismaClient, userId: string): Promise<ProfileResponseDto | null> {
+  const user = await authRepository.findUserById(prisma, userId);
+  if (!user) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    phone: user.phone,
+    emailVerified: user.emailVerified ?? false,
+    createdAt: user.createdAt,
+    roles: user.roles,
+  };
+}
+
+export async function refreshTokens(prisma: PrismaClient, refreshToken: string): Promise<RefreshResponseDto | null> {
+  const dbToken = await findRefreshToken(prisma, refreshToken);
+  if (!dbToken) return null;
+  if (dbToken.expiresAt < new Date()) return null;
+
+  const payload = {
+    id: dbToken.user.id,
+    email: dbToken.user.email,
+    roles: dbToken.user.roles.map((r) => r.role),
+  };
+  const accessToken = signToken(payload);
+  return {
+    accessToken,
+    expiresIn: env.jwtExpiresIn,
+  };
+}
+
+export async function logout(prisma: PrismaClient, refreshToken: string | undefined): Promise<void> {
+  if (refreshToken) {
+    await deleteRefreshTokenStorage(prisma, refreshToken);
+  }
+}
+
 function buildAuthResponse(
-  user: User & { roles: { role: string }[] },
+  user: { id: string; email: string; fullName: string; phone: string | null; emailVerified: boolean | null; createdAt: Date; roles: { role: string }[] },
   refreshToken: string
-) {
+): AuthResponseDto {
   const payload = {
     id: user.id,
     email: user.email,
-    roles: user.roles.map((role) => role.role),
+    roles: user.roles.map((r) => r.role),
   };
-
   const accessToken = signToken(payload);
-
   return {
     accessToken,
     refreshToken,
     expiresIn: env.jwtExpiresIn,
-    refreshTokenExpiresIn: '7d', // 7 days
+    refreshTokenExpiresIn: '7d',
     user: {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
       phone: user.phone,
-      roles: user.roles.map((role) => ({ role: role.role })),
+      emailVerified: user.emailVerified ?? false,
+      roles: user.roles.map((r) => ({ role: r.role })),
       createdAt: user.createdAt,
     },
   };
 }
-

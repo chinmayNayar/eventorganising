@@ -13,6 +13,7 @@ import '../../widgets/navbar_services_dropdown.dart';
 import 'auth/login_screen.dart' show LoginScreen;
 import 'auth/register_screen.dart' show AccountType, RegisterScreen;
 import 'user/submit_service_screen.dart' show SubmitServiceScreen;
+import 'user/browse_services_screen.dart' show BrowseServicesScreen;
 import '../controllers/auth_controller.dart';
 
 const _bgColor = Color(0xFFFFF5E9);
@@ -333,6 +334,14 @@ class _HeaderBar extends ConsumerWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (!isVeryCompact)
+                TextButton(
+                  onPressed: () => context.push(BrowseServicesScreen.routePath),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: const Text('Browse', style: TextStyle(fontSize: 13)),
+                ),
               if (!isVeryCompact)
                 TextButton(
                   onPressed: () => context.push(LoginScreen.routePath),

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_loader.dart';
+import '../../../domain/entities/service_listing.dart';
 import '../../controllers/booking_controller.dart';
-import '../../controllers/service_controller.dart' hide ServiceStatus;
+import '../../providers/app_providers.dart';
 
 class BookServiceScreen extends ConsumerWidget {
   const BookServiceScreen({super.key});
@@ -12,52 +13,46 @@ class BookServiceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final serviceState = ref.watch(serviceControllerProvider);
+    final servicesAsync = ref.watch(listedServicesProvider);
     final bookingState = ref.watch(bookingControllerProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Book a Service')),
-      body: switch (serviceState.status) {
-        ServiceControllerStatus.loading => const Center(child: AppLoader()),
-        ServiceControllerStatus.error => Center(
-            child: Text(serviceState.errorMessage ?? 'Failed to load services'),
-          ),
-        _ => ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: serviceState.approvedServices.length,
-            itemBuilder: (context, index) {
-              final service = serviceState.approvedServices[index];
-              return Card(
-                child: ListTile(
-                  leading: const Icon(Icons.home_work_outlined),
-                  title: Text(service.title),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(service.description),
-                      const SizedBox(height: 4),
-                      Text('Location: ${service.location}'),
-                    ],
-                  ),
-                  trailing: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text('₹${service.price.toStringAsFixed(2)}'),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: () => _openBookingDialog(
-                          context,
-                          ref,
-                          service.id,
-                        ),
-                        child: const Text('Book'),
-                      ),
-                    ],
-                  ),
+      body: servicesAsync.when(
+        data: (services) => ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: services.length,
+          itemBuilder: (context, index) {
+            final service = services[index];
+            return Card(
+              child: ListTile(
+                leading: Icon(_iconForListingType(service.listingType)),
+                title: Text(service.title),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(service.description),
+                    const SizedBox(height: 4),
+                    Text('Location: ${service.location}'),
+                  ],
                 ),
-              );
-            },
-          ),
-      },
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('₹${service.price.toStringAsFixed(2)}'),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => _openBookingDialog(context, ref, service),
+                      child: const Text('Book'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        loading: () => const Center(child: AppLoader()),
+        error: (err, _) => Center(child: Text('Failed to load services: $err')),
+      ),
       bottomNavigationBar: bookingState.status == BookingStatusState.success
           ? Padding(
               padding: const EdgeInsets.all(16),
@@ -76,13 +71,25 @@ class BookServiceScreen extends ConsumerWidget {
     );
   }
 
+  static IconData _iconForListingType(String? type) {
+    switch (type?.toUpperCase()) {
+      case 'HOTEL_RESORT':
+        return Icons.hotel_outlined;
+      case 'CONSULTATION':
+        return Icons.event_available_outlined;
+      default:
+        return Icons.home_work_outlined;
+    }
+  }
+
   Future<void> _openBookingDialog(
     BuildContext context,
     WidgetRef ref,
-    String serviceId,
+    ServiceListingEntity service,
   ) async {
     final controller = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    final bookingType = _bookingTypeFromListing(service.listingType);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -117,8 +124,9 @@ class BookServiceScreen extends ConsumerWidget {
               final success = await ref
                   .read(bookingControllerProvider.notifier)
                   .createBooking(
-                    serviceId: serviceId,
+                    serviceId: service.id,
                     scheduledDate: scheduledDate,
+                    bookingType: bookingType,
                   );
               if (success && ctx.mounted) {
                 Navigator.of(ctx).pop();
@@ -132,5 +140,17 @@ class BookServiceScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static String? _bookingTypeFromListing(String? listingType) {
+    switch (listingType?.toUpperCase()) {
+      case 'HOTEL_RESORT':
+        return 'HOTEL_STAY';
+      case 'CONSULTATION':
+        return 'CONSULTATION';
+      case 'EVENT_VENUE':
+      default:
+        return 'EVENT';
+    }
   }
 }

@@ -20,14 +20,20 @@ import {
   getManagerAssignment,
   listNavbarServiceCategories,
   getAvailableNodalOfficersForService,
+  listServiceReviews,
+  listServicePackages,
+  createPackage,
 } from './service.controller.js';
-import { assignSchema, assignNodalOfficerSchema, createServiceSchema, onboardSchema } from './service.validation.js';
+import { assignSchema, assignNodalOfficerSchema, createServiceSchema, createPackageSchema, onboardSchema } from './service.validation.js';
 
 const router = Router();
 
 router.get('/public', listPublishedPublic);
-router.get('/categories/navbar', listNavbarServiceCategories); // Public endpoint for navbar
+router.get('/categories/navbar', listNavbarServiceCategories);
+router.get('/:serviceId/reviews', listServiceReviews);
+router.get('/:serviceId/packages', listServicePackages);
 router.post('/create', authGuard, validate(createServiceSchema), createService);
+router.post('/packages', authGuard, validate(createPackageSchema), createPackage);
 router.get('/my', authGuard, listMyServices);
 router.get('/pending', authGuard, requireRoles('MANAGER'), listPending);
 router.get('/list', authGuard, listPublished);

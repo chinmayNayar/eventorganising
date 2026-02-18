@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 
 const _primaryColor = Color(0xFF6A5AE0);
-const _primaryGradient = LinearGradient(
-  colors: [Color(0xFF6A5AE0), Color(0xFF9C8CFF)],
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-);
 
 class ProviderDashboardCard extends StatelessWidget {
   const ProviderDashboardCard({

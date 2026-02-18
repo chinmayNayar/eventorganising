@@ -1,15 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { PrismaClient } from '@prisma/client';
 
-import * as authService from './auth.service.js';
-import {
-  deleteRefreshToken,
-  findRefreshToken,
-  generateRefreshToken,
-  createRefreshToken,
-} from './refreshToken.service.js';
-import { signToken } from '../../utils/jwt.js';
+import type { AuthenticatedRequest } from '../../middleware/authMiddleware.js';
 import { HttpError } from '../../middleware/errorHandler.js';
+import * as authService from './auth.service.js';
+import * as otpService from './otp.service.js';
 
 function getDeviceInfo(req: Request) {
   return {
@@ -50,39 +45,15 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 export async function refresh(req: Request, res: Response, next: NextFunction) {
   try {
     const prisma = req.app.locals.prisma as PrismaClient;
-    const { refreshToken } = req.body;
-
+    const refreshToken = req.body?.refreshToken as string | undefined;
     if (!refreshToken) {
       throw new HttpError(400, 'Refresh token is required');
     }
-
-    // Find and validate refresh token
-    const dbToken = await findRefreshToken(prisma, refreshToken);
-    if (!dbToken) {
+    const result = await authService.refreshTokens(prisma, refreshToken);
+    if (!result) {
       throw new HttpError(401, 'Invalid or expired refresh token');
     }
-
-    // Check if token is expired
-    if (dbToken.expiresAt < new Date()) {
-      throw new HttpError(401, 'Refresh token has expired');
-    }
-
-    // Generate new access token
-    const payload = {
-      id: dbToken.user.id,
-      email: dbToken.user.email,
-      roles: dbToken.user.roles.map((role) => role.role),
-    };
-    const accessToken = signToken(payload);
-
-    // Optionally rotate refresh token (generate new one and delete old)
-    // For now, we'll keep the same refresh token
-    // In production, consider rotating for better security
-
-    res.json({
-      accessToken,
-      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
-    });
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -91,15 +62,46 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
 export async function logout(req: Request, res: Response, next: NextFunction) {
   try {
     const prisma = req.app.locals.prisma as PrismaClient;
-    const { refreshToken } = req.body;
-
-    if (refreshToken) {
-      await deleteRefreshToken(prisma, refreshToken);
-    }
-
+    await authService.logout(prisma, req.body?.refreshToken);
     res.json({ message: 'Logged out successfully' });
   } catch (error) {
     next(error);
   }
 }
 
+export async function sendOtp(req: Request, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { email } = req.body;
+    const result = await otpService.createAndSendOtp(prisma, email);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyOtp(req: Request, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { email, otp } = req.body;
+    const result = await otpService.verifyOtp(prisma, email, otp);
+    if (result.valid) {
+      await otpService.markEmailVerified(prisma, email);
+    }
+    res.json({ success: true, message: 'Email verified' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function profile(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new HttpError(401, 'Unauthorized');
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const user = await authService.getProfile(prisma, req.user.id);
+    if (!user) throw new HttpError(404, 'User not found');
+    res.json(user);
+  } catch (error) {
+    next(error);
+  }
+}

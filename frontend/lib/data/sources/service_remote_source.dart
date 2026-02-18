@@ -80,6 +80,47 @@ class ServiceRemoteSource {
         .toList();
   }
 
+  /// User API: GET /services (published listings with optional filters)
+  Future<List<ServiceListingModel>> fetchListedServices({
+    String? listingType,
+    String? search,
+    String? location,
+  }) async {
+    final queryParams = <String, dynamic>{};
+    if (listingType != null) queryParams['listingType'] = listingType;
+    if (search != null) queryParams['search'] = search;
+    if (location != null) queryParams['location'] = location;
+    final response = await _client.get<List<dynamic>>(
+      '/services',
+      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+    );
+    final result = response.data ?? [];
+    return result
+        .map((item) =>
+            ServiceListingModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// User API: GET /vendors (approved service providers)
+  Future<List<ServiceProviderModel>> fetchVendors() async {
+    final response = await _client.get<List<dynamic>>('/vendors');
+    final result = response.data ?? [];
+    return result
+        .map((item) =>
+            ServiceProviderModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// User API: GET /hotels (published hotel/resort listings)
+  Future<List<ServiceListingModel>> fetchHotels() async {
+    final response = await _client.get<List<dynamic>>('/hotels');
+    final result = response.data ?? [];
+    return result
+        .map((item) =>
+            ServiceListingModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
   Future<List<ServiceListingModel>> fetchManaged() async {
     final response = await _client.get<List<dynamic>>('/service/managed');
     final result = response.data ?? [];

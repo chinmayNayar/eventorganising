@@ -11,11 +11,17 @@ class BookingRepositoryImpl implements BookingRepository {
   Future<BookingEntity> createBooking({
     required String serviceId,
     required DateTime scheduledDate,
+    String? bookingType,
   }) async {
-    final result = await _remoteSource.createBooking(
+    return _remoteSource.createBooking(
       serviceId: serviceId,
       scheduledDate: scheduledDate,
+      bookingType: bookingType,
     );
-    return result;
+  }
+
+  @override
+  Future<List<BookingEntity>> fetchBookingsByUserId(String userId) async {
+    return _remoteSource.fetchBookingsByUserId(userId);
   }
 }

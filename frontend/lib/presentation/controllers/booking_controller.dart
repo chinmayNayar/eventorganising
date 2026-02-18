@@ -19,12 +19,14 @@ class BookingController extends StateNotifier<BookingState> {
   Future<bool> createBooking({
     required String serviceId,
     required DateTime scheduledDate,
+    String? bookingType,
   }) async {
     state = state.copyWith(status: BookingStatusState.loading);
     try {
       final booking = await _useCases.createBooking(
         serviceId: serviceId,
         scheduledDate: scheduledDate,
+        bookingType: bookingType,
       );
       state = state.copyWith(
         status: BookingStatusState.success,

@@ -44,6 +44,59 @@ export async function verifications(req: AuthenticatedRequest, res: Response, ne
   }
 }
 
+export async function listVendors(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const data = await adminService.listVendors(prisma);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function approveVendor(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    const data = await adminService.approveKyc(prisma, id, req.user?.id);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function kycPending(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const data = await adminService.listKycPending(prisma);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function approveKyc(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    const data = await adminService.approveKyc(prisma, id, req.user?.id);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function rejectKyc(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    const data = await adminService.rejectKyc(prisma, id, req.user?.id);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function createManager(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const prisma = req.app.locals.prisma as PrismaClient;
@@ -173,6 +226,79 @@ export async function deleteServiceCategory(req: AuthenticatedRequest, res: Resp
     const prisma = req.app.locals.prisma as PrismaClient;
     const { id } = req.params as { id: string };
     await adminService.deleteServiceCategory(prisma, id);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listBookings(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const data = await adminService.listBookings(prisma);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listCommissions(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const status = req.query.status as string | undefined;
+    const data = await adminService.listCommissions(prisma, status);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reports(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const data = await adminService.reports(prisma);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listCoupons(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const data = await adminService.listCoupons(prisma);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createCoupon(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const data = await adminService.createCoupon(prisma, req.body);
+    res.status(201).json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateCoupon(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    const data = await adminService.updateCoupon(prisma, id, req.body);
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteCoupon(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    await adminService.deleteCoupon(prisma, id);
     res.status(204).send();
   } catch (error) {
     next(error);

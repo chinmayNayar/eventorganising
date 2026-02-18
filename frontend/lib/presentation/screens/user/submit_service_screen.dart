@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../controllers/service_controller.dart' hide ServiceStatus;
+import '../../controllers/service_controller.dart';
 import '../../widgets/provider_dashboard_cards.dart';
 
 class SubmitServiceScreen extends ConsumerStatefulWidget {

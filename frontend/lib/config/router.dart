@@ -33,10 +33,23 @@ import '../presentation/screens/manager/manager_incoming_screen.dart';
 import '../presentation/screens/provider/provider_onboarding_screen.dart';
 import '../presentation/screens/provider/provider_tasks_screen.dart';
 import '../presentation/screens/provider/provider_verification_detail_screen.dart';
+import '../presentation/screens/vendor/vendor_bookings_screen.dart';
+import '../presentation/screens/hotel/hotel_rooms_screen.dart';
+import '../presentation/screens/hotel/hotel_bookings_screen.dart';
+import '../presentation/screens/expert/expert_slots_screen.dart';
+import '../presentation/screens/expert/expert_bookings_screen.dart';
+import '../presentation/screens/admin/admin_vendors_screen.dart';
+import '../presentation/screens/admin/admin_bookings_screen.dart';
+import '../presentation/screens/admin/admin_disputes_screen.dart';
 import '../presentation/screens/user/book_service_screen.dart';
 import '../presentation/screens/user/dashboard_screen.dart';
+import '../presentation/screens/user/hotel_listing_screen.dart';
+import '../presentation/screens/user/my_bookings_screen.dart';
 import '../presentation/screens/user/my_requests_screen.dart';
+import '../presentation/screens/user/reviews_screen.dart';
+import '../presentation/screens/user/support_tickets_screen.dart';
 import '../presentation/screens/user/submit_service_screen.dart';
+import '../presentation/screens/user/vendor_listing_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = ref.read(authControllerProvider.notifier);
@@ -89,8 +102,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MyRequestsScreen(),
       ),
       GoRoute(
+        path: MyBookingsScreen.routePath,
+        builder: (context, state) => const MyBookingsScreen(),
+      ),
+      GoRoute(
         path: BookServiceScreen.routePath,
         builder: (context, state) => const BookServiceScreen(),
+      ),
+      GoRoute(
+        path: VendorListingScreen.routePath,
+        builder: (context, state) => const VendorListingScreen(),
+      ),
+      GoRoute(
+        path: HotelListingScreen.routePath,
+        builder: (context, state) => const HotelListingScreen(),
+      ),
+      GoRoute(
+        path: ReviewsScreen.routePath,
+        builder: (context, state) => const ReviewsScreen(),
+      ),
+      GoRoute(
+        path: SupportTicketsScreen.routePath,
+        builder: (context, state) => const SupportTicketsScreen(),
       ),
       GoRoute(
         path: ProviderOnboardingScreen.routePath,
@@ -99,6 +132,38 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: ProviderTasksScreen.routePath,
         builder: (context, state) => const ProviderTasksScreen(),
+      ),
+      GoRoute(
+        path: VendorBookingsScreen.routePath,
+        builder: (context, state) => const VendorBookingsScreen(),
+      ),
+      GoRoute(
+        path: HotelRoomsScreen.routePath,
+        builder: (context, state) => const HotelRoomsScreen(),
+      ),
+      GoRoute(
+        path: HotelBookingsScreen.routePath,
+        builder: (context, state) => const HotelBookingsScreen(),
+      ),
+      GoRoute(
+        path: ExpertSlotsScreen.routePath,
+        builder: (context, state) => const ExpertSlotsScreen(),
+      ),
+      GoRoute(
+        path: ExpertBookingsScreen.routePath,
+        builder: (context, state) => const ExpertBookingsScreen(),
+      ),
+      GoRoute(
+        path: AdminVendorsScreen.routePath,
+        builder: (context, state) => const AdminVendorsScreen(),
+      ),
+      GoRoute(
+        path: AdminBookingsScreen.routePath,
+        builder: (context, state) => const AdminBookingsScreen(),
+      ),
+      GoRoute(
+        path: AdminDisputesScreen.routePath,
+        builder: (context, state) => const AdminDisputesScreen(),
       ),
       GoRoute(
         path: ProviderVerificationDetailScreen.routePath,
@@ -225,7 +290,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final path = state.uri.path;
       final isAuthRoute = path.startsWith('/auth');
       final isPublicRoute = path == LandingScreen.routePath ||
-          path == BrowseServicesScreen.routePath;
+          path == BrowseServicesScreen.routePath ||
+          path == VendorListingScreen.routePath ||
+          path == HotelListingScreen.routePath ||
+          path.startsWith('/browse');
 
       // Don't redirect while restoring session - wait for it to complete
       // This prevents premature redirects during token validation
@@ -237,7 +305,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final hasElevatedRole = roles.any((role) =>
           role.type == RoleType.admin ||
           role.type == RoleType.manager ||
-          role.type == RoleType.provider);
+          role.type == RoleType.provider ||
+          role.type == RoleType.vendor ||
+          role.type == RoleType.hotel ||
+          role.type == RoleType.expertMentor);
       final defaultRoute = hasElevatedRole
           ? DashboardScreen.routePath
           : BrowseServicesScreen.routePath;

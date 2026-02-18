@@ -7,6 +7,7 @@ import '../models/nodal_officer_recommendation_model.dart';
 import '../models/service_category_model.dart';
 import '../models/form_field_config_model.dart';
 import '../models/verification_checkpoint_config_model.dart';
+import '../models/service_provider_model.dart';
 import '../../domain/repositories/admin_repository.dart';
 
 class AdminRemoteSource {
@@ -468,5 +469,41 @@ class AdminRemoteSource {
 
   Future<void> deleteVerificationCheckpointConfig(String id) async {
     await _client.delete('/admin/verification-checkpoints/$id');
+  }
+
+  // Vendors approval
+  Future<List<ServiceProviderModel>> fetchVendors() async {
+    final response = await _client.get<List<dynamic>>('/admin/vendors');
+    final result = response.data ?? [];
+    return result
+        .map((item) =>
+            ServiceProviderModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<ServiceProviderModel> approveVendor(String vendorId) async {
+    final response = await _client.patch<Map<String, dynamic>>(
+      '/admin/vendor/$vendorId/approve',
+    );
+    return ServiceProviderModel.fromJson(response.data ?? const {});
+  }
+
+  Future<List<dynamic>> fetchBookings() async {
+    final response = await _client.get<List<dynamic>>('/admin/bookings');
+    return response.data ?? [];
+  }
+
+  Future<Map<String, dynamic>> fetchReports() async {
+    final response = await _client.get<Map<String, dynamic>>('/admin/reports');
+    return response.data ?? const {};
+  }
+
+  Future<List<dynamic>> fetchDisputes({String? status}) async {
+    final queryParams = status != null ? {'status': status} : null;
+    final response = await _client.get<List<dynamic>>(
+      '/dispute/all',
+      queryParameters: queryParams,
+    );
+    return response.data ?? [];
   }
 }

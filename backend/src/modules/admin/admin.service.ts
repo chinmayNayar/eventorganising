@@ -4,14 +4,110 @@ import { HttpError } from '../../middleware/errorHandler.js';
 import { hashPassword } from '../../utils/password.js';
 
 export async function dashboard(prisma: PrismaClient) {
-  const [totalUsers, totalServices, totalBookings, verificationPending] = await Promise.all([
+  const [
+    totalUsers,
+    totalServices,
+    totalBookings,
+    verificationPending,
+    openDisputes,
+    totalCommissionPending,
+    totalCommissionPaid,
+  ] = await Promise.all([
     prisma.user.count(),
     prisma.serviceListing.count(),
     prisma.booking.count(),
     prisma.serviceListing.count({ where: { status: 'PENDING' } }),
+    prisma.dispute.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+    prisma.commission.aggregate({ where: { status: 'PENDING' }, _sum: { amount: true } }),
+    prisma.commission.aggregate({ where: { status: 'PAID' }, _sum: { amount: true } }),
   ]);
 
-  return { totalUsers, totalServices, totalBookings, verificationPending };
+  return {
+    totalUsers,
+    totalServices,
+    totalBookings,
+    verificationPending,
+    openDisputes,
+    commissionPending: totalCommissionPending._sum.amount ?? 0,
+    commissionPaid: totalCommissionPaid._sum.amount ?? 0,
+  };
+}
+
+export function listBookings(prisma: PrismaClient) {
+  return prisma.booking.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: {
+      user: { select: { id: true, email: true, fullName: true } },
+      service: { select: { id: true, title: true, listingType: true } },
+      payment: true,
+    },
+  });
+}
+
+export function listCommissions(prisma: PrismaClient, status?: string) {
+  const where = status ? { status: status as 'PENDING' | 'PAID' | 'WAIVED' } : {};
+  return prisma.commission.findMany({
+    where,
+    include: { payment: { include: { booking: { include: { service: { select: { title: true } } } } } } },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export async function reports(prisma: PrismaClient) {
+  const [bookingsByStatus, bookingsByType, revenue] = await Promise.all([
+    prisma.booking.groupBy({ by: ['status'], _count: true }),
+    prisma.booking.groupBy({ by: ['bookingType'], _count: true }),
+    prisma.payment.aggregate({ where: { status: 'SUCCESS' }, _sum: { amount: true } }),
+  ]);
+  return { bookingsByStatus, bookingsByType, totalRevenue: revenue._sum.amount ?? 0 };
+}
+
+export function listCoupons(prisma: PrismaClient) {
+  return prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } });
+}
+
+export async function createCoupon(
+  prisma: PrismaClient,
+  data: {
+    code: string;
+    discountType: 'PERCENT' | 'FIXED';
+    discountValue: number;
+    minAmount?: number;
+    maxUses?: number;
+    validFrom: string;
+    validTo: string;
+  }
+) {
+  const code = data.code.toUpperCase().trim();
+  const exists = await prisma.coupon.findUnique({ where: { code } });
+  if (exists) throw new HttpError(409, 'Coupon code already exists');
+  return prisma.coupon.create({
+    data: {
+      code,
+      discountType: data.discountType,
+      discountValue: data.discountValue,
+      minAmount: data.minAmount,
+      maxUses: data.maxUses,
+      validFrom: new Date(data.validFrom),
+      validTo: new Date(data.validTo),
+    },
+  });
+}
+
+export async function updateCoupon(
+  prisma: PrismaClient,
+  id: string,
+  data: { isActive?: boolean; validFrom?: string; validTo?: string }
+) {
+  const update: Record<string, unknown> = {};
+  if (data.isActive !== undefined) update.isActive = data.isActive;
+  if (data.validFrom) update.validFrom = new Date(data.validFrom);
+  if (data.validTo) update.validTo = new Date(data.validTo);
+  return prisma.coupon.update({ where: { id }, data: update });
+}
+
+export async function deleteCoupon(prisma: PrismaClient, id: string) {
+  return prisma.coupon.delete({ where: { id } });
 }
 
 export function listUsers(prisma: PrismaClient) {
@@ -26,6 +122,64 @@ export function listServices(prisma: PrismaClient) {
 
 export function listVerifications(prisma: PrismaClient) {
   return prisma.verificationAssignment.findMany({ include: { service: true } });
+}
+
+export function listVendors(prisma: PrismaClient) {
+  return prisma.serviceProvider.findMany({
+    include: { user: { select: { id: true, email: true, fullName: true, phone: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export function listKycPending(prisma: PrismaClient) {
+  return prisma.serviceProvider.findMany({
+    where: { kycStatus: { in: ['PENDING', 'SUBMITTED'] } },
+    include: { user: { select: { id: true, email: true, fullName: true, phone: true } } },
+  });
+}
+
+export async function approveKyc(prisma: PrismaClient, providerId: string, adminId?: string) {
+  const provider = await prisma.serviceProvider.findUnique({ where: { id: providerId } });
+  if (!provider) throw new HttpError(404, 'Provider not found');
+  const updated = await prisma.serviceProvider.update({
+    where: { id: providerId },
+    data: { kycStatus: 'APPROVED', status: 'APPROVED' },
+    include: { user: { select: { id: true, email: true, fullName: true } } },
+  });
+  if (adminId) {
+    await prisma.adminAction.create({
+      data: {
+        adminId,
+        action: 'KYC_APPROVE',
+        entityType: 'ServiceProvider',
+        entityId: providerId,
+        details: { userId: provider.userId } as object,
+      },
+    });
+  }
+  return updated;
+}
+
+export async function rejectKyc(prisma: PrismaClient, providerId: string, adminId?: string) {
+  const provider = await prisma.serviceProvider.findUnique({ where: { id: providerId } });
+  if (!provider) throw new HttpError(404, 'Provider not found');
+  const updated = await prisma.serviceProvider.update({
+    where: { id: providerId },
+    data: { kycStatus: 'REJECTED', status: 'REJECTED' },
+    include: { user: { select: { id: true, email: true, fullName: true } } },
+  });
+  if (adminId) {
+    await prisma.adminAction.create({
+      data: {
+        adminId,
+        action: 'KYC_REJECT',
+        entityType: 'ServiceProvider',
+        entityId: providerId,
+        details: { userId: provider.userId } as object,
+      },
+    });
+  }
+  return updated;
 }
 
 export async function createManager(
