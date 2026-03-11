@@ -7,6 +7,8 @@ import {
   assignAgents,
   assignNodalOfficer,
   createService,
+  listFormFieldsPublic,
+  listVerificationCheckpointsPublic,
   listManagedServices,
   listMyServices,
   listPending,
@@ -29,6 +31,8 @@ import { assignSchema, assignNodalOfficerSchema, createServiceSchema, createPack
 const router = Router();
 
 router.get('/public', listPublishedPublic);
+router.get('/form-fields', listFormFieldsPublic);
+router.get('/verification-checkpoints', listVerificationCheckpointsPublic);
 router.get('/categories/navbar', listNavbarServiceCategories);
 router.get('/:serviceId/reviews', listServiceReviews);
 router.get('/:serviceId/packages', listServicePackages);

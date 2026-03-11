@@ -6,6 +6,22 @@ import { HttpError } from '../../middleware/errorHandler.js';
 import * as reviewService from '../review/review.service.js';
 import * as serviceService from './service.service.js';
 
+export async function listFormFieldsPublic(_req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json([]);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listVerificationCheckpointsPublic(_req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json([]);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function createService(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     if (!req.user) {

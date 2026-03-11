@@ -331,44 +331,48 @@ class _HeaderBar extends ConsumerWidget {
               ),
             ],
           )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!isVeryCompact)
-                TextButton(
-                  onPressed: () => context.push(BrowseServicesScreen.routePath),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!isVeryCompact)
+                  TextButton(
+                    onPressed: () => context.push(BrowseServicesScreen.routePath),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: const Text('Browse', style: TextStyle(fontSize: 13)),
                   ),
-                  child: const Text('Browse', style: TextStyle(fontSize: 13)),
-                ),
-              if (!isVeryCompact)
-                TextButton(
-                  onPressed: () => context.push(LoginScreen.routePath),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                if (!isVeryCompact)
+                  TextButton(
+                    onPressed: () => context.push(LoginScreen.routePath),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: const Text('Sign In', style: TextStyle(fontSize: 13)),
                   ),
-                  child: const Text('Sign In', style: TextStyle(fontSize: 13)),
-                ),
-              if (!isVeryCompact) const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _gold,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isVeryCompact ? 16 : 20,
-                    vertical: 12,
+                if (!isVeryCompact) const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _gold,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isVeryCompact ? 16 : 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18)),
                   ),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18)),
+                  onPressed: () => context.go(
+                    RegisterScreen.routePath,
+                    extra: AccountType.business,
+                  ),
+                  child: Text(isVeryCompact ? 'Plan' : 'Plan an Event'),
                 ),
-                onPressed: () => context.go(
-                  RegisterScreen.routePath,
-                  extra: AccountType.business,
-                ),
-                child: Text(isVeryCompact ? 'Plan' : 'Plan an Event'),
-              ),
-            ],
+              ],
+            ),
           );
 
     if (isCompact) {

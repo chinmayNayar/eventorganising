@@ -94,6 +94,22 @@ export async function verifyOtp(req: Request, res: Response, next: NextFunction)
   }
 }
 
+export async function forgotPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email } = req.body as { email?: string };
+    if (!email) {
+      throw new HttpError(400, 'Email is required');
+    }
+    // Stub: always return success to prevent enumeration. Real impl would send reset email.
+    res.json({
+      success: true,
+      message: 'If this email is registered, a password reset link has been sent.',
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function profile(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw new HttpError(401, 'Unauthorized');

@@ -308,7 +308,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           role.type == RoleType.provider ||
           role.type == RoleType.vendor ||
           role.type == RoleType.hotel ||
-          role.type == RoleType.expertMentor);
+          role.type == RoleType.expertMentor ||
+          role.type == RoleType.support);
       final defaultRoute = hasElevatedRole
           ? DashboardScreen.routePath
           : BrowseServicesScreen.routePath;

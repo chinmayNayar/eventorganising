@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum RoleType { user, provider, vendor, hotel, expertMentor, manager, admin, nodalOfficer }
+enum RoleType { user, provider, vendor, hotel, expertMentor, manager, admin, nodalOfficer, support }
 
 class RoleEntity extends Equatable {
   const RoleEntity({required this.type});
@@ -19,6 +19,7 @@ class RoleEntity extends Equatable {
         RoleType.manager => 'MANAGER',
         RoleType.admin => 'ADMIN',
         RoleType.nodalOfficer => 'NODAL_OFFICER',
+        RoleType.support => 'SUPPORT',
       };
 
   factory RoleEntity.fromName(String role) {
@@ -31,6 +32,7 @@ class RoleEntity extends Equatable {
         'MANAGER' => RoleType.manager,
         'ADMIN' => RoleType.admin,
         'NODAL_OFFICER' => RoleType.nodalOfficer,
+        'SUPPORT' => RoleType.support,
         _ => RoleType.user,
       },
     );

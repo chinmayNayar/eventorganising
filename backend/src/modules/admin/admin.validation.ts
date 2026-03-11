@@ -38,3 +38,21 @@ export const assignManagerSchema = z.object({
   }),
 });
 
+export const updateManagerSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    fullName: z.string().min(2).optional(),
+    password: z.string().min(6).optional(),
+    phone: z.string().optional(),
+    area: z.string().min(1).optional(),
+    location: z.string().min(1).optional(),
+    address: z.string().optional(),
+    pincode: z.string().optional(),
+    region: z.string().optional(),
+    notes: z.string().optional(),
+  }),
+});
+
+export const managerIdParamSchema = z.object({
+  params: z.object({ id: objectId }),
+});

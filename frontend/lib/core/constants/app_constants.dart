@@ -9,9 +9,9 @@ class AppConstants {
     const buildMode = String.fromEnvironment('BUILD_MODE', defaultValue: 'development');
     switch (buildMode) {
       case 'production':
-        return 'http://localhost:3000'; // Production must set API_BASE_URL
       case 'staging':
-        return 'http://localhost:3000'; // Staging must set API_BASE_URL
+        // Production/staging must set API_BASE_URL via --dart-define=API_BASE_URL=https://...
+        return 'http://localhost:3000';
       default:
         return 'http://localhost:3000';
     }

@@ -275,6 +275,81 @@ export async function assignManager(
   });
 }
 
+export async function updateManager(
+  prisma: PrismaClient,
+  managerId: string,
+  data: {
+    fullName?: string;
+    password?: string;
+    phone?: string;
+    area?: string;
+    location?: string;
+    address?: string;
+    pincode?: string;
+    region?: string;
+    notes?: string;
+  }
+) {
+  const manager = await prisma.user.findUnique({
+    where: { id: managerId },
+    include: { roles: true, managerAssignment: true },
+  });
+  if (!manager) throw new HttpError(404, 'Manager not found');
+  const hasManagerRole = manager.roles.some((r) => r.role === 'MANAGER');
+  if (!hasManagerRole) throw new HttpError(400, 'User is not a manager');
+
+  const userUpdate: Record<string, unknown> = {};
+  if (data.fullName != null) userUpdate.fullName = data.fullName;
+  if (data.phone != null) userUpdate.phone = data.phone;
+  if (data.password != null && data.password.length >= 6) {
+    userUpdate.passwordHash = await hashPassword(data.password);
+  }
+  if (Object.keys(userUpdate).length > 0) {
+    await prisma.user.update({
+      where: { id: managerId },
+      data: userUpdate as Record<string, never>,
+    });
+  }
+  if (manager.managerAssignment) {
+    const assignmentUpdate: Record<string, unknown> = {};
+    if (data.area != null) assignmentUpdate.area = data.area;
+    if (data.location != null) assignmentUpdate.location = data.location;
+    if (data.address != null) assignmentUpdate.address = data.address;
+    if (data.pincode != null) assignmentUpdate.pincode = data.pincode;
+    if (data.region != null) assignmentUpdate.region = data.region;
+    if (data.notes != null) assignmentUpdate.notes = data.notes;
+    if (Object.keys(assignmentUpdate).length > 0) {
+      await prisma.managerAssignment.update({
+        where: { managerId },
+        data: assignmentUpdate as Record<string, never>,
+      });
+    }
+  }
+  return prisma.user.findUniqueOrThrow({
+    where: { id: managerId },
+    include: { roles: true, managerAssignment: true },
+  });
+}
+
+export async function deleteManager(prisma: PrismaClient, managerId: string) {
+  const manager = await prisma.user.findUnique({
+    where: { id: managerId },
+    include: { roles: true, managerAssignment: true },
+  });
+  if (!manager) throw new HttpError(404, 'Manager not found');
+  const hasManagerRole = manager.roles.some((r) => r.role === 'MANAGER');
+  if (!hasManagerRole) throw new HttpError(400, 'User is not a manager');
+
+  await prisma.$transaction([
+    prisma.managerAssignment.deleteMany({ where: { managerId } }),
+    prisma.role.deleteMany({ where: { userId: managerId, role: 'MANAGER' } }),
+    prisma.serviceListing.updateMany({
+      where: { assignedManagerId: managerId },
+      data: { assignedManagerId: null },
+    }),
+  ]);
+}
+
 // Nodal Officer Functions
 export async function createNodalOfficer(
   prisma: PrismaClient,

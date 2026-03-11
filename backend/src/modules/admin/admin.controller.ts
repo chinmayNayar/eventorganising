@@ -2,7 +2,9 @@ import type { NextFunction, Response } from 'express';
 import type { PrismaClient } from '@prisma/client';
 
 import type { AuthenticatedRequest } from '../../middleware/authMiddleware.js';
+import { HttpError } from '../../middleware/errorHandler.js';
 import * as adminService from './admin.service.js';
+import { updateManagerSchema, managerIdParamSchema } from './admin.validation.js';
 
 export async function dashboard(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
@@ -113,6 +115,28 @@ export async function assignManager(req: AuthenticatedRequest, res: Response, ne
     const { serviceId, managerId } = req.body as { serviceId: string; managerId: string };
     const service = await adminService.assignManager(prisma, serviceId, managerId);
     res.json(service);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateManager(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    const manager = await adminService.updateManager(prisma, id, req.body);
+    res.json(manager);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteManager(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const prisma = req.app.locals.prisma as PrismaClient;
+    const { id } = req.params as { id: string };
+    await adminService.deleteManager(prisma, id);
+    res.status(204).send();
   } catch (error) {
     next(error);
   }
@@ -305,3 +329,83 @@ export async function deleteCoupon(req: AuthenticatedRequest, res: Response, nex
   }
 }
 
+// Form fields & verification checkpoints - stub (no Prisma models yet; returns empty)
+export async function listFormFields(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.json([]);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getFormField(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(404, 'Form field not found');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createFormField(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(501, 'Form field configuration not implemented in this backend');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateFormField(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(501, 'Form field configuration not implemented in this backend');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteFormField(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(501, 'Form field configuration not implemented in this backend');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listVerificationCheckpoints(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.json([]);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getVerificationCheckpoint(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(404, 'Verification checkpoint not found');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createVerificationCheckpoint(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(501, 'Verification checkpoint configuration not implemented in this backend');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateVerificationCheckpoint(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(501, 'Verification checkpoint configuration not implemented in this backend');
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteVerificationCheckpoint(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    throw new HttpError(501, 'Verification checkpoint configuration not implemented in this backend');
+  } catch (error) {
+    next(error);
+  }
+}

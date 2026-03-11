@@ -2,9 +2,9 @@ import { Router } from 'express';
 
 import { authGuard } from '../../middleware/authMiddleware.js';
 import { requireRoles } from '../../utils/roles.js';
-import { dashboard, services, users, verifications, listVendors, approveVendor, kycPending, approveKyc, rejectKyc, createManager, assignManager, createNodalOfficer, listNodalOfficers, assignOfficerToArea, listRecommendations, approveRecommendation, rejectRecommendation, listServiceCategories, createServiceCategory, updateServiceCategory, deleteServiceCategory, listBookings, listCommissions, reports, listCoupons, createCoupon, updateCoupon, deleteCoupon } from './admin.controller.js';
+import { dashboard, services, users, verifications, listVendors, approveVendor, kycPending, approveKyc, rejectKyc, createManager, updateManager, deleteManager, assignManager, createNodalOfficer, listNodalOfficers, assignOfficerToArea, listRecommendations, approveRecommendation, rejectRecommendation, listServiceCategories, createServiceCategory, updateServiceCategory, deleteServiceCategory, listBookings, listCommissions, reports, listCoupons, createCoupon, updateCoupon, deleteCoupon, listFormFields, getFormField, createFormField, updateFormField, deleteFormField, listVerificationCheckpoints, getVerificationCheckpoint, createVerificationCheckpoint, updateVerificationCheckpoint, deleteVerificationCheckpoint } from './admin.controller.js';
 import { validate } from '../../middleware/validation.js';
-import { createManagerSchema, recommendationIdSchema, serviceCategoryIdSchema, assignManagerSchema } from './admin.validation.js';
+import { createManagerSchema, updateManagerSchema, managerIdParamSchema, recommendationIdSchema, serviceCategoryIdSchema, assignManagerSchema } from './admin.validation.js';
 import { createCouponSchema, updateCouponSchema } from '../coupon/coupon.validation.js';
 
 const router = Router();
@@ -21,6 +21,8 @@ router.get('/kyc-pending', kycPending);
 router.post('/kyc/:id/approve', approveKyc);
 router.post('/kyc/:id/reject', rejectKyc);
 router.post('/managers', validate(createManagerSchema), createManager);
+router.put('/managers/:id', validate(updateManagerSchema), updateManager);
+router.delete('/managers/:id', validate(managerIdParamSchema), deleteManager);
 router.post('/assign-manager', validate(assignManagerSchema), assignManager);
 
 // Nodal Officer Routes
@@ -45,6 +47,18 @@ router.get('/coupons', listCoupons);
 router.post('/coupons', validate(createCouponSchema), createCoupon);
 router.patch('/coupons/:id', validate(updateCouponSchema), updateCoupon);
 router.delete('/coupons/:id', deleteCoupon);
+
+// Form fields & verification checkpoints (stub - returns empty until models added)
+router.get('/form-fields', listFormFields);
+router.get('/form-fields/:id', getFormField);
+router.post('/form-fields', createFormField);
+router.put('/form-fields/:id', updateFormField);
+router.delete('/form-fields/:id', deleteFormField);
+router.get('/verification-checkpoints', listVerificationCheckpoints);
+router.get('/verification-checkpoints/:id', getVerificationCheckpoint);
+router.post('/verification-checkpoints', createVerificationCheckpoint);
+router.put('/verification-checkpoints/:id', updateVerificationCheckpoint);
+router.delete('/verification-checkpoints/:id', deleteVerificationCheckpoint);
 
 export default router;
 
